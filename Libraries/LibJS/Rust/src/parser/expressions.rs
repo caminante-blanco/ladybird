@@ -672,6 +672,12 @@ impl Parser<'_> {
                 let op = token_to_binary_op(tt);
                 self.consume();
                 let rhs = self.parse_expression(min_precedence, Self::operator_associativity(tt), forbidden);
+                if self.flags.defer_ast_allocations {
+                    return (
+                        self.expression(start, ExpressionKind::Deferred(LhsKind::Invalid)),
+                        ForbiddenTokens::none(),
+                    );
+                }
                 (
                     self.expression(
                         start,
@@ -698,6 +704,13 @@ impl Parser<'_> {
                     );
                 }
 
+                if self.flags.defer_ast_allocations {
+                    return (
+                        self.expression(start, ExpressionKind::Deferred(LhsKind::Invalid)),
+                        ForbiddenTokens::none(),
+                    );
+                }
+
                 (
                     self.expression(
                         start,
@@ -720,6 +733,12 @@ impl Parser<'_> {
                 self.consume();
                 let new_forbidden = forbidden.forbid(&[TokenType::DoubleQuestionMark]);
                 let rhs = self.parse_expression(min_precedence, Associativity::Left, new_forbidden);
+                if self.flags.defer_ast_allocations {
+                    return (
+                        self.expression(start, ExpressionKind::Deferred(LhsKind::Invalid)),
+                        new_forbidden,
+                    );
+                }
                 (
                     self.expression(
                         start,
@@ -736,6 +755,12 @@ impl Parser<'_> {
                 self.consume();
                 let new_forbidden = forbidden.forbid(&[TokenType::DoubleQuestionMark]);
                 let rhs = self.parse_expression(min_precedence, Associativity::Left, new_forbidden);
+                if self.flags.defer_ast_allocations {
+                    return (
+                        self.expression(start, ExpressionKind::Deferred(LhsKind::Invalid)),
+                        new_forbidden,
+                    );
+                }
                 (
                     self.expression(
                         start,
@@ -752,6 +777,12 @@ impl Parser<'_> {
                 self.consume();
                 let new_forbidden = forbidden.forbid(&[TokenType::DoubleAmpersand, TokenType::DoublePipe]);
                 let rhs = self.parse_expression(min_precedence, Associativity::Left, new_forbidden);
+                if self.flags.defer_ast_allocations {
+                    return (
+                        self.expression(start, ExpressionKind::Deferred(LhsKind::Invalid)),
+                        new_forbidden,
+                    );
+                }
                 (
                     self.expression(
                         start,
@@ -807,6 +838,12 @@ impl Parser<'_> {
                     self.pattern_bound_names = saved_bound_names;
                     self.consume();
                     let rhs = self.parse_expression(min_precedence, Associativity::Right, forbidden);
+                    if self.flags.defer_ast_allocations {
+                        return (
+                            self.expression(start, ExpressionKind::Deferred(LhsKind::Invalid)),
+                            ForbiddenTokens::none(),
+                        );
+                    }
                     return (
                         self.expression(
                             start,
@@ -833,6 +870,12 @@ impl Parser<'_> {
                 }
                 self.consume();
                 let rhs = self.parse_expression(min_precedence, Associativity::Right, forbidden);
+                if self.flags.defer_ast_allocations {
+                    return (
+                        self.expression(start, ExpressionKind::Deferred(LhsKind::Invalid)),
+                        ForbiddenTokens::none(),
+                    );
+                }
                 (
                     self.expression(
                         start,
@@ -852,6 +895,12 @@ impl Parser<'_> {
                 let consequent = self.parse_assignment_expression();
                 self.consume_token(TokenType::Colon);
                 let alternate = self.parse_expression(PRECEDENCE_ASSIGNMENT, Associativity::Right, forbidden);
+                if self.flags.defer_ast_allocations {
+                    return (
+                        self.expression(start, ExpressionKind::Deferred(LhsKind::Invalid)),
+                        ForbiddenTokens::none(),
+                    );
+                }
                 (
                     self.expression(
                         start,
@@ -877,6 +926,12 @@ impl Parser<'_> {
                     }
                     // C++ uses rule_start (period position) for property identifiers.
                     let id = self.parse_private_identifier(start);
+                    if self.flags.defer_ast_allocations {
+                        return (
+                            self.expression(start, ExpressionKind::Deferred(LhsKind::Valid)),
+                            ForbiddenTokens::none(),
+                        );
+                    }
                     let property = self.expression(start, ExpressionKind::PrivateIdentifier(Box::new(id)));
                     (
                         self.expression(
@@ -893,6 +948,12 @@ impl Parser<'_> {
                     let token = self.consume();
                     // C++ uses rule_start (period position) for property identifiers.
                     let property_identifier = self.make_identifier(start, self.token_identifier_name(&token));
+                    if self.flags.defer_ast_allocations {
+                        return (
+                            self.expression(start, ExpressionKind::Deferred(LhsKind::Valid)),
+                            ForbiddenTokens::none(),
+                        );
+                    }
                     let property = self.expression(start, ExpressionKind::Identifier(property_identifier));
                     (
                         self.expression(
@@ -916,6 +977,12 @@ impl Parser<'_> {
                 self.consume();
                 let property = self.parse_expression_any();
                 self.consume_token(TokenType::BracketClose);
+                if self.flags.defer_ast_allocations {
+                    return (
+                        self.expression(start, ExpressionKind::Deferred(LhsKind::Valid)),
+                        ForbiddenTokens::none(),
+                    );
+                }
                 (
                     self.expression(
                         start,
@@ -969,6 +1036,12 @@ impl Parser<'_> {
                     self.check_identifier_name_for_assignment_validity(&id.name, false);
                 }
                 self.consume();
+                if self.flags.defer_ast_allocations {
+                    return (
+                        self.expression(start, ExpressionKind::Deferred(LhsKind::Invalid)),
+                        ForbiddenTokens::none(),
+                    );
+                }
                 (
                     self.expression(
                         start,
@@ -989,6 +1062,12 @@ impl Parser<'_> {
                     self.check_identifier_name_for_assignment_validity(&id.name, false);
                 }
                 self.consume();
+                if self.flags.defer_ast_allocations {
+                    return (
+                        self.expression(start, ExpressionKind::Deferred(LhsKind::Invalid)),
+                        ForbiddenTokens::none(),
+                    );
+                }
                 (
                     self.expression(
                         start,
@@ -1192,6 +1271,9 @@ impl Parser<'_> {
         {
             self.scope_collector.set_contains_direct_call_to_eval();
             self.scope_collector.set_uses_this();
+        }
+        if self.flags.defer_ast_allocations {
+            return self.expression(start, ExpressionKind::Deferred(LhsKind::Call));
         }
         self.expression(
             start,
