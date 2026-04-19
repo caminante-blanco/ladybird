@@ -582,12 +582,36 @@ impl Parser<'_> {
                         self.syntax_error("'yield' is not allowed as an identifier in this context");
                     }
                     let token = self.consume_and_check_identifier();
+                    let name = self.token_identifier_name(&token);
+
+                    if self.flags.defer_ast_allocations {
+                        self.scope_collector.register_deferred_identifier(name.clone());
+                        let lhs_kind = if *name == *utf16!("eval") || *name == *utf16!("arguments") {
+                            LhsKind::ValidEvalOrArguments
+                        } else {
+                            LhsKind::Valid
+                        };
+                        return (self.expression(start, ExpressionKind::Deferred(lhs_kind)), true);
+                    }
+
                     let id = self.make_identifier(start, self.token_identifier_name(&token));
                     self.scope_collector.register_identifier(id.clone(), None);
                     (self.expression(start, ExpressionKind::Identifier(id)), true)
                 } else if self.match_token(TokenType::EscapedKeyword) {
                     self.syntax_error("Keyword must not contain escaped characters");
                     let token = self.consume_and_check_identifier();
+                    let name = self.token_identifier_name(&token);
+
+                    if self.flags.defer_ast_allocations {
+                        self.scope_collector.register_deferred_identifier(name.clone());
+                        let lhs_kind = if *name == *utf16!("eval") || *name == *utf16!("arguments") {
+                            LhsKind::ValidEvalOrArguments
+                        } else {
+                            LhsKind::Valid
+                        };
+                        return (self.expression(start, ExpressionKind::Deferred(lhs_kind)), true);
+                    }
+
                     let id = self.make_identifier(start, self.token_identifier_name(&token));
                     self.scope_collector.register_identifier(id.clone(), None);
                     (self.expression(start, ExpressionKind::Identifier(id)), true)
