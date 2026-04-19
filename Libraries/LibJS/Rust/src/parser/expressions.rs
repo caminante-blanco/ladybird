@@ -2416,6 +2416,11 @@ impl Parser<'_> {
             self.flags.await_expression_is_valid = saved_await_body;
             self.flags.in_class_static_init_block = saved_static_init;
             self.flags.in_formal_parameter_context = saved_formal_parameter_ctx;
+
+            if self.flags.defer_ast_allocations {
+                return Some(self.expression(start, ExpressionKind::Deferred(LhsKind::Invalid)));
+            }
+
             let function_id = self.function_table.insert(FunctionData {
                 name: None,
                 source_text_start: src_start,
@@ -2464,6 +2469,11 @@ impl Parser<'_> {
             self.flags.await_expression_is_valid = saved_await_body;
             self.flags.in_class_static_init_block = saved_static_init;
             self.flags.in_formal_parameter_context = saved_formal_parameter_ctx;
+
+            if self.flags.defer_ast_allocations {
+                return Some(self.expression(start, ExpressionKind::Deferred(LhsKind::Invalid)));
+            }
+
             let function_id = self.function_table.insert(FunctionData {
                 name: None,
                 source_text_start: src_start,
