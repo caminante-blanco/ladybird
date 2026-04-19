@@ -1503,14 +1503,17 @@ impl Parser<'_> {
                 self.consume();
                 let expression = self.parse_assignment_expression();
                 // C++ uses object expression start position for all ObjectProperty nodes.
-                properties.push(ObjectProperty {
-                    range: self.range_from(start),
-                    property_type: ObjectPropertyType::Spread,
-                    key: Box::new(expression),
-                    is_computed: false,
-                    value: None,
-                    is_method: false,
-                });
+
+                if !self.flags.defer_ast_allocations {
+                    properties.push(ObjectProperty {
+                        range: self.range_from(start),
+                        property_type: ObjectPropertyType::Spread,
+                        key: Box::new(expression),
+                        is_computed: false,
+                        value: None,
+                        is_method: false,
+                    });
+                }
             } else {
                 let property = self.parse_object_property(start);
                 // https://tc39.es/ecma262/#sec-object-initializer-static-semantics-early-errors
@@ -1524,7 +1527,9 @@ impl Parser<'_> {
                     }
                     has_proto_setter = true;
                 }
-                properties.push(property);
+                if !self.flags.defer_ast_allocations {
+                    properties.push(property);
+                }
             }
 
             if !self.match_token(TokenType::Comma) {
@@ -1534,6 +1539,11 @@ impl Parser<'_> {
         }
 
         self.consume_token(TokenType::CurlyClose);
+
+        if self.flags.defer_ast_allocations {
+            return self.expression(start, ExpressionKind::Deferred(LhsKind::Invalid));
+        }
+
         self.expression(start, ExpressionKind::Object(Box::new(properties)))
     }
 
