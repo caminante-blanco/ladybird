@@ -655,6 +655,19 @@ impl ScopeCollector {
             });
     }
 
+    pub fn register_deferred_identifier(&mut self, name: SharedUtf16String) {
+        let index = self.current.expect("no current scope");
+        self.records[index]
+            .identifier_groups
+            .entry(name)
+            .or_insert_with(|| IdentifierGroup {
+                captured_by_nested_function: false,
+                used_inside_with_statement: false,
+                identifiers: Vec::new(),
+                declaration_kind: None,
+            });
+    }
+
     // === Function parameters ===
 
     pub fn set_function_parameters(&mut self, entries: &[ParameterEntry], has_parameter_expressions: bool) {
