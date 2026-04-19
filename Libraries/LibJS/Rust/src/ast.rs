@@ -264,7 +264,7 @@ impl FunctionTable {
             | StatementKind::Import(_)
             | StatementKind::Error
             | StatementKind::ErrorDeclaration => {}
-            StatementKind::Deferred => unreachable!("Deferred statement reached scope analysis"),
+            StatementKind::Deferred => {}
         }
     }
 
@@ -387,7 +387,7 @@ impl FunctionTable {
             | ExpressionKind::Super
             | ExpressionKind::MetaProperty(_)
             | ExpressionKind::Error => {}
-            ExpressionKind::Deferred(_) => unreachable!("Deferred expression reached scope analysis"),
+            ExpressionKind::Deferred(_) => {}
         }
     }
 
