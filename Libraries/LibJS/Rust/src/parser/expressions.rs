@@ -1948,6 +1948,10 @@ impl Parser<'_> {
     fn parse_tagged_template_literals(&mut self, tag_start: Position, mut expression: Expression) -> Expression {
         while self.match_token(TokenType::TemplateLiteralStart) {
             let template = self.parse_template_literal(true);
+            if self.flags.defer_ast_allocations {
+                expression = self.expression(tag_start, ExpressionKind::Deferred(LhsKind::Invalid));
+                continue;
+            }
             expression = self.expression(
                 tag_start,
                 ExpressionKind::TaggedTemplateLiteral(Box::new(TaggedTemplateData {
