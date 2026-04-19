@@ -621,6 +621,8 @@ fn dump_statement(statement: &Statement, state: &DumpState) {
         StatementKind::Error | StatementKind::ErrorDeclaration => {
             dump_node!(state, "ErrorStatement", &statement.range);
         }
+
+        StatementKind::Deferred => unreachable!("Deferred nodes should not be dumped"),
     }
 }
 
@@ -935,6 +937,8 @@ fn dump_expression(expression: &Expression, state: &DumpState) {
         ExpressionKind::Error => {
             dump_node!(state, "ErrorExpression", &expression.range);
         }
+
+        ExpressionKind::Deferred(_) => unreachable!("Deferred nodes should not be dumped"),
     }
 }
 

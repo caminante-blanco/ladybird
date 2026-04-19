@@ -311,6 +311,8 @@ fn generate_expression_inner(
         }
 
         ExpressionKind::Error => None,
+
+        ExpressionKind::Deferred(_) => unreachable!("Deferred expression reached codegen"),
     }
 }
 
@@ -429,6 +431,7 @@ fn might_contain_assignment_expression(expression: &Expression) -> bool {
         ExpressionKind::Member(data) => {
             might_contain_assignment_expression(&data.object) || might_contain_assignment_expression(&data.property)
         }
+        ExpressionKind::Deferred(_) => unreachable!("Deferred expression reached assignment check"),
         // Conservatively consider everything else, including assignments themselves as potentially
         // assigning.
         _ => true,
@@ -858,6 +861,7 @@ pub fn generate_statement(
     let result = match &statement.inner {
         StatementKind::Empty | StatementKind::Error | StatementKind::ErrorDeclaration => None,
         StatementKind::Debugger => None,
+        StatementKind::Deferred => unreachable!("Deferred statement reached codegen"),
 
         // === ExpressionStatement ===
         StatementKind::Expression(expression) => generate_expression(expression, generator, None),

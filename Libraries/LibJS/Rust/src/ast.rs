@@ -264,6 +264,7 @@ impl FunctionTable {
             | StatementKind::Import(_)
             | StatementKind::Error
             | StatementKind::ErrorDeclaration => {}
+            StatementKind::Deferred => unreachable!("Deferred statement reached scope analysis"),
         }
     }
 
@@ -386,6 +387,7 @@ impl FunctionTable {
             | ExpressionKind::Super
             | ExpressionKind::MetaProperty(_)
             | ExpressionKind::Error => {}
+            ExpressionKind::Deferred(_) => unreachable!("Deferred expression reached scope analysis"),
         }
     }
 
@@ -1436,6 +1438,14 @@ pub struct YieldExprData {
 // Expression enum
 // =============================================================================
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum LhsKind {
+    Valid,
+    ValidEvalOrArguments,
+    Invalid,
+    Call,
+}
+
 #[derive(Clone, Debug)]
 pub enum ExpressionKind {
     // Literals
@@ -1499,6 +1509,9 @@ pub enum ExpressionKind {
 
     // Error recovery
     Error,
+
+    //Deferred parsing
+    Deferred(LhsKind),
 }
 
 // =============================================================================
@@ -1620,6 +1633,9 @@ pub enum StatementKind {
 
     // Special
     ClassFieldInitializer(Box<ClassFieldInitializerData>),
+
+    //Deferred parsing
+    Deferred,
 }
 
 // =============================================================================

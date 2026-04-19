@@ -1600,6 +1600,7 @@ fn collect_var_names_recursive(statement: &ast::StatementKind, push_name: &mut d
                 for_each_bound_name(&declaration.target, push_name);
             }
         }
+        ast::StatementKind::Deferred => unreachable!("Deferred statement reached var collection"),
         _ => {
             for_each_child_statement(statement, &mut |child| {
                 collect_var_names_recursive(child, push_name);
@@ -1846,6 +1847,7 @@ fn for_each_child_statement(statement: &ast::StatementKind, f: &mut dyn FnMut(&a
         StatementKind::Labelled(data) => {
             f(&data.item.inner);
         }
+        StatementKind::Deferred => unreachable!("Deferred statement reached child traversal"),
         // Don't recurse into function/class bodies (new var scopes)
         _ => {}
     }

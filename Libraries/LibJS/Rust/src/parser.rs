@@ -37,8 +37,8 @@ use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
 use crate::ast::{
-    BindingPattern, Expression, ExpressionKind, FunctionParameter, FunctionTable, Identifier, PrivateIdentifier,
-    ProgramData, ScopeData, SharedUtf16String, SourceRange, Statement, StatementKind, Utf16String,
+    BindingPattern, Expression, ExpressionKind, FunctionParameter, FunctionTable, Identifier, LhsKind,
+    PrivateIdentifier, ProgramData, ScopeData, SharedUtf16String, SourceRange, Statement, StatementKind, Utf16String,
 };
 use crate::lexer::{Lexer, ch};
 use crate::scope_collector::{ScopeCollector, ScopeCollectorState};
@@ -182,6 +182,7 @@ pub struct ParseError {
 #[derive(Clone, Copy, Default)]
 pub(crate) struct ParserFlags {
     pub strict_mode: bool,
+    pub defer_ast_allocations: bool,
     pub allow_super_property_lookup: bool,
     pub allow_super_constructor_call: bool,
     pub in_function_context: bool,
