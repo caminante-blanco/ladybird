@@ -920,9 +920,15 @@ impl<'a> Parser<'a> {
         strict_mode: bool,
     ) -> bool {
         match &expression.inner {
+            ExpressionKind::Deferred(lhs) => match lhs {
+                LhsKind::Valid | LhsKind::ValidEvalOrArguments => true,
+                LhsKind::Call if allow_call_expression && !strict_mode => true,
+                _ => false,
+            },
             ExpressionKind::Identifier(_) | ExpressionKind::Member(_) => true,
             // CallExpression: In strict mode, call expressions are always ~invalid~ as
             // assignment targets. In non-strict mode, they are ~web-compat~ (runtime error).
+
             // NewExpression is always ~invalid~.
             ExpressionKind::Call(_) if allow_call_expression && !strict_mode => true,
             _ => false,
