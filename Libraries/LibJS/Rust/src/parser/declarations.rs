@@ -1115,11 +1115,13 @@ impl Parser<'_> {
         let in_generator_before = self.flags.in_generator_function_context;
         let await_before = self.flags.await_expression_is_valid;
         let formal_parameter_before = self.flags.in_formal_parameter_context;
+        let defer_allocations_before = self.flags.defer_ast_allocations;
         let old_labels = std::mem::take(&mut self.labels_in_scope);
         self.flags.in_function_context = true;
         self.flags.in_generator_function_context = is_generator;
         self.flags.await_expression_is_valid = is_async;
         self.flags.in_formal_parameter_context = false;
+        self.flags.defer_ast_allocations = true;
 
         let (has_use_strict, mut children) = self.parse_directive();
         let body_is_strict = has_use_strict || self.flags.strict_mode;
@@ -1139,6 +1141,7 @@ impl Parser<'_> {
         self.flags.in_generator_function_context = in_generator_before;
         self.flags.await_expression_is_valid = await_before;
         self.flags.in_formal_parameter_context = formal_parameter_before;
+        self.flags.defer_ast_allocations = defer_allocations_before;
         self.labels_in_scope = old_labels;
 
         // Read scope analysis flags before the function scope is closed.
