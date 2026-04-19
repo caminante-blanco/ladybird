@@ -1921,7 +1921,9 @@ impl Parser<'_> {
         let mut elements: Vec<Option<Expression>> = Vec::new();
         while !self.match_token(TokenType::BracketClose) && !self.done() {
             if self.match_token(TokenType::Comma) {
-                elements.push(None);
+                if !self.flags.defer_ast_allocations {
+                    elements.push(None);
+                }
                 self.consume();
                 continue;
             }
@@ -1929,11 +1931,16 @@ impl Parser<'_> {
                 self.consume();
                 let expression = self.parse_assignment_expression();
                 // C++ uses the array's rule_start ([ position) for SpreadExpression.
-                elements.push(Some(
-                    self.expression(start, ExpressionKind::Spread(Box::new(expression))),
-                ));
+                if !self.flags.defer_ast_allocations {
+                    elements.push(Some(
+                        self.expression(start, ExpressionKind::Spread(Box::new(expression))),
+                    ));
+                }
             } else {
-                elements.push(Some(self.parse_assignment_expression()));
+                let expression = self.parse_assignment_expression();
+                if !self.flags.defer_ast_allocations {
+                    elements.push(Some(expression));
+                }
             }
             if !self.match_token(TokenType::Comma) {
                 break;
@@ -1942,6 +1949,9 @@ impl Parser<'_> {
         }
 
         self.consume_token(TokenType::BracketClose);
+        if self.flags.defer_ast_allocations {
+            return self.expression(start, ExpressionKind::Deferred(LhsKind::Invalid));
+        }
         self.expression(start, ExpressionKind::Array(Box::new(elements)))
     }
 
