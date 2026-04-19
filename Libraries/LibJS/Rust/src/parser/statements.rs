@@ -961,14 +961,17 @@ impl Parser<'_> {
                     self.syntax_error("Invalid left-hand side in for-loop");
                 }
                 // CallExpression is a valid assignment target only in non-strict mode (web compat).
-                ExpressionKind::Call(_) if self.flags.strict_mode => {
+                ExpressionKind::Call(_) | ExpressionKind::Deferred(LhsKind::Call) if self.flags.strict_mode => {
                     self.syntax_error("Invalid left-hand side in for-loop");
                 }
                 ExpressionKind::Identifier(_)
                 | ExpressionKind::Member(_)
                 | ExpressionKind::Call(_)
                 | ExpressionKind::Object(_)
-                | ExpressionKind::Array(_) => {}
+                | ExpressionKind::Array(_)
+                | ExpressionKind::Deferred(LhsKind::Valid)
+                | ExpressionKind::Deferred(LhsKind::ValidEvalOrArguments)
+                | ExpressionKind::Deferred(LhsKind::Call) => {}
                 _ => {
                     self.syntax_error("Invalid left-hand side in for-loop");
                 }
