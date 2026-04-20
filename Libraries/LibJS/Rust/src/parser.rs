@@ -346,6 +346,26 @@ impl<'a> Parser<'a> {
         }
     }
 
+    pub fn parse_deferred_function(payload: &mut crate::ast::FunctionPayload, source: &[u16]) {
+        let start = payload.data.body.range.start.offset as usize;
+        let end = payload.data.body.range.end.offset as usize;
+        let body_source = &source[start..end];
+
+        let mut parser = Parser::new(body_source, ProgramType::Script);
+        parser.flags.strict_mode = payload.data.is_strict_mode;
+
+        let is_async = payload.data.kind == FunctionKind::Async || payload.data.kind == FunctionKind::AsyncGenerator;
+        let is_generator =
+            payload.data.kind == FunctionKind::Generator || payload.data.kind == FunctionKind::AsyncGenerator;
+
+        let (body, _, _new_insights) = parser.parse_function_body(is_async, is_generator, true);
+
+        payload.data.body = Box::new(body);
+        payload.function_table.merge(parser.function_table);
+
+        parser.scope_collector.analyze(false);
+    }
+
     // === AST construction helpers ===
 
     pub(crate) fn range_from(&self, start: Position) -> SourceRange {
