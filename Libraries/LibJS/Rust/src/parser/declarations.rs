@@ -1154,6 +1154,13 @@ impl Parser<'_> {
 
         self.consume_token(TokenType::CurlyClose);
 
+        if self.flags.defer_ast_allocations {
+            let scope = ScopeData::new_shared();
+            self.scope_collector.set_scope_node(scope.clone());
+
+            return (self.statement(start, StatementKind::Deferred), has_use_strict, insights);
+        }
+
         let scope = ScopeData::shared_with_children(children);
         self.scope_collector.set_scope_node(scope.clone());
 
