@@ -1113,8 +1113,9 @@ impl<'a> Parser<'a> {
         while !self.done() && self.match_token(TokenType::StringLiteral) {
             let raw_value = self.token_original_value(&self.current_token);
             let statement = self.parse_statement(false);
-            statements.push(statement);
-
+            if !self.flags.defer_ast_allocations {
+                statements.push(statement);
+            }
             if is_use_strict(raw_value) {
                 found_use_strict = true;
                 if self.flags.string_legacy_octal_escape_sequence_in_scope {
@@ -1134,9 +1135,15 @@ impl<'a> Parser<'a> {
                 break;
             }
             if self.match_declaration() {
-                statements.push(self.parse_declaration());
+                let declaration = self.parse_declaration();
+                if !self.flags.defer_ast_allocations {
+                    statements.push(declaration)
+                }
             } else if self.match_statement() {
-                statements.push(self.parse_statement(allow_labelled_functions));
+                let statement = self.parse_statement(allow_labelled_functions);
+                if !self.flags.defer_ast_allocations {
+                    statements.push(statement)
+                }
             } else {
                 break;
             }
