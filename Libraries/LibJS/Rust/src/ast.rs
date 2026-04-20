@@ -73,6 +73,10 @@ impl FunctionTable {
         id
     }
 
+    pub fn merge(&mut self, other: Self) {
+        self.functions.extend(other.functions);
+    }
+
     /// Borrow the data (for read-only access like ast_dump).
     ///
     /// # Panics
