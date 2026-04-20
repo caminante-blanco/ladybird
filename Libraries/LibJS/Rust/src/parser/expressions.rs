@@ -307,6 +307,9 @@ impl Parser<'_> {
             TokenType::This => {
                 self.consume();
                 self.scope_collector.set_uses_this();
+                if self.flags.defer_ast_allocations {
+                    return (self.expression(start, ExpressionKind::Deferred(LhsKind::Invalid)), true);
+                }
                 (self.expression(start, ExpressionKind::This), true)
             }
 
@@ -333,6 +336,12 @@ impl Parser<'_> {
                         self.syntax_error("'super' keyword unexpected here");
                     }
                     let arguments = self.parse_arguments();
+                    if self.flags.defer_ast_allocations {
+                        return (
+                            self.expression(after_super, ExpressionKind::Deferred(LhsKind::Call)),
+                            true,
+                        );
+                    }
                     (
                         self.expression(
                             after_super,
@@ -347,15 +356,24 @@ impl Parser<'_> {
                     if !self.flags.allow_super_property_lookup {
                         self.syntax_error("'super' keyword unexpected here");
                     }
+                    if self.flags.defer_ast_allocations {
+                        return (self.expression(start, ExpressionKind::Deferred(LhsKind::Valid)), true);
+                    }
                     (self.expression(start, ExpressionKind::Super), true)
                 } else {
                     self.syntax_error("'super' keyword unexpected here");
+                    if self.flags.defer_ast_allocations {
+                        return (self.expression(start, ExpressionKind::Deferred(LhsKind::Invalid)), true);
+                    }
                     (self.expression(start, ExpressionKind::Super), true)
                 }
             }
 
             TokenType::NumericLiteral => {
                 let token = self.consume_and_validate_numeric_literal();
+                if self.flags.defer_ast_allocations {
+                    return (self.expression(start, ExpressionKind::Deferred(LhsKind::Invalid)), true);
+                }
                 let value_str = self.token_value(&token);
                 let value = parse_numeric_value(value_str);
                 (self.expression(start, ExpressionKind::NumericLiteral(value)), true)
@@ -363,6 +381,9 @@ impl Parser<'_> {
 
             TokenType::BigIntLiteral => {
                 let token = self.consume();
+                if self.flags.defer_ast_allocations {
+                    return (self.expression(start, ExpressionKind::Deferred(LhsKind::Invalid)), true);
+                }
                 let value = self.token_value(&token);
                 // Store the raw value including the 'n' suffix, matching C++.
                 let value_utf8: String = value
@@ -380,6 +401,9 @@ impl Parser<'_> {
 
             TokenType::BoolLiteral => {
                 let token = self.consume();
+                if self.flags.defer_ast_allocations {
+                    return (self.expression(start, ExpressionKind::Deferred(LhsKind::Invalid)), true);
+                }
                 let value = self.token_value(&token);
                 let is_true = value == utf16!("true");
                 (self.expression(start, ExpressionKind::BooleanLiteral(is_true)), true)
@@ -398,6 +422,12 @@ impl Parser<'_> {
                         self.flags.string_legacy_octal_escape_sequence_in_scope = true;
                     }
                 }
+                if self.flags.defer_ast_allocations {
+                    return (
+                        self.expression(after_string, ExpressionKind::Deferred(LhsKind::Invalid)),
+                        true,
+                    );
+                }
                 (
                     self.expression(after_string, ExpressionKind::StringLiteral(Box::new(value))),
                     true,
@@ -406,6 +436,9 @@ impl Parser<'_> {
 
             TokenType::NullLiteral => {
                 self.consume();
+                if self.flags.defer_ast_allocations {
+                    return (self.expression(start, ExpressionKind::Deferred(LhsKind::Invalid)), true);
+                }
                 (self.expression(start, ExpressionKind::NullLiteral), true)
             }
 
@@ -479,6 +512,9 @@ impl Parser<'_> {
                     if self.program_type != ProgramType::Module {
                         self.syntax_error("import.meta is only allowed in modules");
                     }
+                    if self.flags.defer_ast_allocations {
+                        return (self.expression(start, ExpressionKind::Deferred(LhsKind::Invalid)), true);
+                    }
                     (
                         self.expression(start, ExpressionKind::MetaProperty(MetaPropertyType::ImportMeta)),
                         true,
@@ -541,6 +577,10 @@ impl Parser<'_> {
 
             TokenType::PrivateIdentifier => {
                 let id = self.parse_private_identifier(start);
+                if self.flags.defer_ast_allocations {
+                    return (self.expression(start, ExpressionKind::Deferred(LhsKind::Invalid)), true);
+                }
+
                 (
                     self.expression(start, ExpressionKind::PrivateIdentifier(Box::new(id))),
                     true,
@@ -549,6 +589,10 @@ impl Parser<'_> {
 
             TokenType::RegexLiteral => {
                 let token = self.consume();
+                if self.flags.defer_ast_allocations {
+                    return (self.expression(start, ExpressionKind::Deferred(LhsKind::Invalid)), true);
+                }
+
                 (self.parse_regex_literal(start, &token), true)
             }
 
@@ -556,6 +600,10 @@ impl Parser<'_> {
                 let token = self.lexer.force_slash_as_regex();
                 self.current_token = token;
                 let token = self.consume();
+                if self.flags.defer_ast_allocations {
+                    return (self.expression(start, ExpressionKind::Deferred(LhsKind::Invalid)), true);
+                }
+
                 (self.parse_regex_literal(start, &token), true)
             }
 
